@@ -117,4 +117,5 @@ for whoever owns the AP process, not the engineer installing it.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+All rights reserved — see [LICENSE](LICENSE). Published for demonstration
+purposes; not licensed for reuse.
