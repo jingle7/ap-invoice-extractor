@@ -1,0 +1,31 @@
+[
+  {
+    "id": "m-001",
+    "sender": "billing@acme.example",
+    "date": "2026-06-01",
+    "subject": "Invoice INV-1001",
+    "attachment": {"name": "invoice_acme_1001.pdf", "fixture": "invoice_acme_1001.pdf"}
+  },
+  {
+    "id": "m-002",
+    "sender": "billing@acme.example",
+    "date": "2026-06-01",
+    "subject": "Invoice INV-1001 (resend)",
+    "attachment": {"name": "invoice_acme_1001.pdf", "fixture": "invoice_acme_1001_copy.pdf"}
+  },
+  {
+    "id": "m-003",
+    "sender": "statements@firstnational.example",
+    "date": "2026-06-30",
+    "subject": "Your June statement",
+    "attachment": {"name": "bank_statement_june.pdf", "fixture": "bank_statement_june.pdf"}
+  },
+  {
+    "id": "m-004",
+    "sender": "billing@wayne-ent.example",
+    "date": "2026-06-20",
+    "subject": "Invoice INV-9001 - Wayne Enterprises",
+    "body_only": true,
+    "body_fixture": "email_wayne_inv9001.txt"
+  }
+]

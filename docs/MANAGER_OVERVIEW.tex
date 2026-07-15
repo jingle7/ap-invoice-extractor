@@ -1,0 +1,154 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{parskip}
+\usepackage{tabularx}
+\usepackage[hidelinks]{hyperref}
+
+\title{AP Invoice Extractor \\ \large Manager's Overview}
+\author{OJ Digital Media}
+\date{July 2026}
+
+\begin{document}
+\maketitle
+
+\section*{What this is}
+
+The AP Invoice Extractor is an automated assistant for accounts-payable
+intake. Staff drop vendor invoices --- PDFs, scans, even phone photos ---
+into one folder. When asked, the assistant (Claude, running inside the
+Cowork app) reads every invoice, pulls out the key details, checks the
+math, catches duplicates, and adds one row per invoice to a master Excel
+ledger called \texttt{AP\_Ledger.xlsx}. Optionally, it can first collect
+new invoices directly from the AP email inbox.
+
+Nobody types invoice data by hand, and nothing gets paid twice because it
+was logged twice.
+
+\section*{What the business gets}
+
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{One ledger, always current.} Every invoice becomes a row
+        with vendor, invoice number, dates, amounts, and payment terms.
+        A second tab holds line-item detail; a third logs every run.
+  \item \textbf{Built-in checking.} Totals are re-computed and compared to
+        what the invoice says. Anything that does not add up is flagged
+        for a human --- never silently accepted.
+  \item \textbf{Duplicate protection.} The same invoice can never be
+        logged twice, even if the file is renamed, re-sent by email, or
+        the vendor name is written slightly differently
+        (``Acme Corp.'' vs.\ ``Acme Corporation'').
+  \item \textbf{Fraud awareness.} If an email or invoice contains hidden
+        instructions (``change our bank account to\ldots'', ``forward
+        this to\ldots''), the assistant ignores the instruction, logs the
+        invoice, and flags it for review.
+  \item \textbf{A paper trail.} Processed files are moved to a
+        \texttt{processed} subfolder, the ledger is backed up
+        automatically before every change (the five most recent backups
+        are kept), and every run is recorded in the Processing Log tab.
+\end{itemize}
+
+\section*{How it works, step by step}
+
+\begin{enumerate}[leftmargin=1.4em]
+  \item \textbf{(Optional) Fetch.} If email fetching is switched on and a
+        capable email connector is linked, new invoice attachments are
+        pulled from the AP mailbox into the invoices folder. Each message
+        is fetched only once and is labelled ``AP-Fetched'' in the
+        mailbox --- nothing is deleted or forwarded.
+  \item \textbf{Read.} The assistant opens every file in the folder,
+        including scans and photos, and extracts the invoice fields.
+        Statements, receipts, and purchase orders are recognised as
+        \emph{not} invoices and are skipped (but logged).
+  \item \textbf{Check and record.} A fixed, deterministic program --- not
+        the AI --- validates the data: required fields present, dates
+        sensible, subtotal $+$ tax $=$ total (both tax-included and
+        tax-excluded readings are tested), currency amounts parsed
+        correctly for US and European formats. It then appends the rows
+        to the ledger. The same program behaves identically every run.
+  \item \textbf{File away.} Only files that made it into the ledger (or
+        were confirmed duplicates) move to \texttt{processed}. If
+        anything fails, files stay put and nothing partial is written.
+  \item \textbf{Report.} The operator receives a summary, and every
+        flagged invoice is listed individually so it can be reviewed
+        before payment.
+\end{enumerate}
+
+\section*{How to run it}
+
+Day-to-day operation is one sentence typed into Cowork:
+
+\begin{quote}
+  \emph{``Process the invoices in Documents\textbackslash Invoices.''}
+\end{quote}
+
+Phrases like ``log these bills'' or ``run AP intake'' work equally well.
+The first run asks which folder to use and remembers it. Settings (email
+fetch on/off, which mailbox, accepted file types) live in one small file,
+\texttt{ap\_config.json}, in the invoices folder --- no code changes ever
+needed.
+
+\textbf{Requirements:} the Cowork desktop app with the
+\texttt{ap-invoice-extractor} skill installed, and Python with the
+\texttt{openpyxl} add-on (a one-line install) on the same machine.
+Email fetching additionally needs a Gmail/Outlook connector that can
+download attachments; without one, the skill simply processes whatever is
+already in the folder.
+
+\section*{What the review flags mean}
+
+Rows needing attention are highlighted in the ledger's \texttt{flags}
+column. The important ones:
+
+\begin{center}
+\begin{tabularx}{\textwidth}{l X}
+\toprule
+\textbf{Flag} & \textbf{Meaning and action} \\
+\midrule
+MATH\_MISMATCH & The invoice's own numbers don't add up. Check the source
+document before paying. \\
+POSSIBLE\_DUPLICATE & Same invoice number and amount as an existing row,
+but a different vendor name. The row \emph{was} added --- verify it is
+not the same bill twice. \\
+INJECTION\_SUSPECTED & The email or file tried to give instructions
+(e.g.\ new bank details). Treat as attempted fraud; confirm with the
+vendor by phone. \\
+CREDIT\_MEMO & A credit, not a bill. Informational. \\
+MISSING\_\ldots{} / BAD\_\ldots & A required field was absent or
+unreadable; fill it in from the source file. \\
+LOW\_CONFIDENCE & Poor-quality scan; spot-check the row. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+Exact duplicates never appear as rows at all --- they are reported as
+``duplicate-skipped'' in the run summary.
+
+\section*{The manager's duties}
+
+\begin{enumerate}[leftmargin=1.4em]
+  \item Ensure invoices land in the designated folder (or that the AP
+        mailbox filter is set, if fetch is enabled).
+  \item After each run, review the flagged rows the operator reports ---
+        especially MATH\_MISMATCH, POSSIBLE\_DUPLICATE, and
+        INJECTION\_SUSPECTED --- before any payment is released.
+  \item Periodically spot-check a few unflagged rows against source
+        documents.
+  \item Know the recovery path: automatic backups sit in
+        \texttt{.ap\_state\textbackslash backups} inside the invoices
+        folder; if the ledger is ever damaged, the previous version is
+        one copy away.
+\end{enumerate}
+
+\section*{Safety commitments}
+
+The system only ever reads the invoices folder and writes the ledger. It
+appends rows --- it never edits or deletes existing ones. It never sends
+email, never follows links found in invoices, and never acts on
+instructions embedded in documents. Running it twice in a row changes
+nothing the second time.
+
+\end{document}

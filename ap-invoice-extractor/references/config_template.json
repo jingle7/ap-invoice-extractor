@@ -1,0 +1,12 @@
+{
+  "_comment": "Copy this file to <target-folder>/ap_config.json and edit. This is the only file you need to touch to configure the skill.",
+  "fetch_enabled": false,
+  "mailbox": "INBOX",
+  "label_or_folder": "AP",
+  "allowed_senders": [],
+  "file_types": [".pdf", ".png", ".jpg", ".jpeg", ".tiff", ".xlsx"],
+  "lookback_days": 30,
+  "mark_as_fetched_label": "AP-Fetched",
+  "move_to_subfolder_instead_of_label": false,
+  "workbook_name": "AP_Ledger.xlsx"
+}
